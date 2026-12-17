@@ -167,6 +167,7 @@ python tools/stats_web.py
 ```text
 .
 ├── AGENTS.md                 # Architecture invariants and contributor guardrails
+├── LICENSE                   # MIT License
 ├── MiniProject.sln           # Visual Studio 2022 solution
 ├── MiniProject.vcxproj       # MSBuild project (Release/Debug x64, /arch:AVX2)
 ├── requirements.txt          # Optional Python dependencies for offline tools and tests
@@ -203,3 +204,10 @@ python tools/stats_web.py
 ```
 
 See [AGENTS.md](AGENTS.md) for layering rules, module boundaries, and verification gates.
+
+## License and third-party notices
+
+- **Original source code:** Licensed under the MIT License; see [LICENSE](LICENSE).
+- **Third-party libraries and headers:** Linked and vendored components retain their upstream licenses, including openFrameworks (MIT), OpenCV (Apache-2.0), and ONNX Runtime C API headers (MIT, [src/third_party/onnxruntime/LICENSE](src/third_party/onnxruntime/LICENSE)).
+- **External model weights:** Pretrained `.onnx` weights are not distributed in this repository; any weights downloaded separately remain governed by their respective upstream licenses.
+- **Sports media and trademarks:** Team crests under `data/teams/` and NBA broadcast demonstration frames under `assets/screenshots/` remain the property of their respective trademark and copyright holders and are included solely for non-commercial academic research and UI demonstration.
