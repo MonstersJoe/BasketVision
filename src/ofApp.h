@@ -54,6 +54,12 @@ struct AppOptions {
     bool        cameraFootprint = false;
     std::string video;                     // Video path for --real / --shotreal
     int         shotFrame       = -1;      // Frame index for --shotreal (< 0 uses default)
+    bool        shotUseDeck     = false;   // --shot-pane: render live ControlDeck tab bar and pane in --shotreal
+    int         shotPaneMode    = 0;       // 0=Controls, 1=Matchup, 2=Metrics, 3=Tuner
+    bool        shotChalk       = false;   // --shot-chalk: populate showcase 4-tool floor chalkboard strokes
+    bool        shotGuard       = false;   // --shot-guard: enable 1.50 m guard rings and emerald OPEN halos
+    bool        shotHull        = false;   // --shot-hull: enable 2D team spacing convex hull overlay
+    std::string shotOutPath;               // --shot-out: optional custom output PNG path for --shotreal
 };
 
 class ofApp : public ofBaseApp {

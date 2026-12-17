@@ -359,6 +359,34 @@ int main(int argc, char** argv) {
             if (i + 1 < argCount && !isFlagToken(args[i + 1])) {
                 if (!parseNonNegativeIntArg("--shotreal", args[++i], opts.shotFrame)) return 2;
             }
+        } else if (a == "--shot-pane") {
+            if (i + 1 >= argCount || isFlagToken(args[i + 1])) {
+                std::cerr << "--shot-pane needs one of: controls, matchup, metrics, tuner\n";
+                return 2;
+            }
+            const std::string pane = args[++i];
+            opts.shotUseDeck = true;
+            if (pane == "controls")      opts.shotPaneMode = 0;
+            else if (pane == "matchup")  opts.shotPaneMode = 1;
+            else if (pane == "metrics")  opts.shotPaneMode = 2;
+            else if (pane == "tuner")    opts.shotPaneMode = 3;
+            else {
+                std::cerr << "--shot-pane: unknown pane '" << pane
+                          << "' (expected controls|matchup|metrics|tuner)\n";
+                return 2;
+            }
+        } else if (a == "--shot-chalk") {
+            opts.shotChalk = true;
+        } else if (a == "--shot-guard") {
+            opts.shotGuard = true;
+        } else if (a == "--shot-hull") {
+            opts.shotHull = true;
+        } else if (a == "--shot-out") {
+            if (i + 1 >= argCount || isFlagToken(args[i + 1])) {
+                std::cerr << "--shot-out needs an output PNG path\n";
+                return 2;
+            }
+            opts.shotOutPath = resolveCliOutputPath(args[++i], launchCwd);
         } else if (a == "--card") {
             // Headless Tactical Report Card export: --card <video> <frame> [out.png] [--matchup [jA jB]] [--guard] [--demo-chalk] [--demo-whatif]
             runCard = true;

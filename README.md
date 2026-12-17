@@ -1,55 +1,71 @@
 # BasketVision
 
-Single-camera basketball court-plane spatial measurement and interactive tactical review workbench built with C++20, openFrameworks 0.12.1, OpenCV 4.11, ONNX Runtime, and Python.
+Single-camera basketball court-plane spatial measurement and interactive tactical review workbench built with C++20, openFrameworks 0.12.1, OpenCV 4.11, and ONNX Runtime.
 
-The application separates offline video decoding and neural perception from a deterministic 60 fps desktop review interface and a loopback Companion Web analytics studio (`127.0.0.1:8765`).
+BasketVision projects uncalibrated 5v5 broadcast video onto a physical court plane in metres (`28.65 x 15.24 m`) so coaches and analysts can combine objective formation metrics with interactive floor-projected tactical arrows, two-tone foreground leg occlusion, defender guard zones, pairwise matchup curves, and counterfactual What-If spacing simulations at 60 fps.
 
-![BasketVision live interactive desktop studio](assets/screenshots/01_studio_workspace.png)
+![BasketVision live CONTROLS switchboard with floor-projected tactical arrows, foreground leg occlusion, guard rings, and 2D convex hull](assets/screenshots/controls_and_arrows.png)
 
-## Interactive walkthrough (how to use)
+## Product features and interactive walkthrough
 
-### 1. Live studio playback, clip import, and possession navigation
+### 1. Tactical floor arrows and bidirectional chalkboard (`CHALK`, key `D`)
 
-Open any cached broadcast from the top-left clip selector or click `+ IMPORT` to run offline `CUDA -> DirectML -> CPU` tracking on a new `.mp4` clip. Every tracked player is projected onto the synchronized 8-band walnut 2D court (`28.6 x 15.2 m`) alongside live `WIDTH`, `DEPTH`, `AREA`, `SPACING`, `COMPACT`, and `COVERED` formation bars.
+All tactical diagrams are stored in physical court metres and expanded in court space before projection onto the broadcast hardwood via `CourtModel::courtToImage()`, so arrowheads, dashed gaps, T-bars, and zone circles maintain exact perspective foreshortening across camera pans and zooms. You can draw directly on either the broadcast video floor or the synchronized 2D walnut court.
 
-- Press `Space` to play or pause, use `Left` / `Right` to step frame by frame, or change speed (`1.0x`) and `LOOP` in the bottom transport bar.
-- Click any colored possession block (`P01..P230`) or quarter filter (`ALL`, `Q1`-`Q4`) to jump directly to a play, toggle `SKIP CUT` to skip non-court broadcast cutaways automatically, and scroll the mouse wheel (`1x`-`3x`) with drag-pan to zoom into crowded paint actions.
+| Tool | Visual style | Physical geometry & dynamic behavior |
+|---|---|---|
+| `-> RUN` (`RunArrow`) | Solid amber-gold arrow (`#F59E0B`), flips to **emerald green** on arrival | `0.45 m` perspective arrowhead wings. Starting within `0.95 m` of a player snaps the arrow origin to that player's track ID (foot-point matched on video to remove height parallax). During playback, the arrow moves dynamically with the player while a `0.72 m` 32-gon destination target ring turns from amber to emerald once the cutter arrives within `0.85 m`. |
+| `--> PASS` (`PassArrow`) | Dashed emerald-green arrow | `0.55 m` court-metre dashes. Snaps **both** start and end points to distinct tracked players (preventing self-loops), so the passing lane stretches and rotates live between passer and receiver as play unfolds. |
+| `-\| SCREEN` (`ScreenBar`) | Solid crisp-white shaft with perpendicular T-bar | `0.96 m` perpendicular screen bar (`0.48 m` half-width). Snaps to the screener and aligns the screen angle on both the broadcast floor and 2D court. |
+| `O ZONE` (`ZoneCircle`) | Amber-gold floor ellipse | Court-fixed 32-vertex circle (`>= 0.45 m` radius) for highlighting paint seals, weak-side help pockets, or corner shooting windows. |
 
-![Full-game 230-possession timeline and dual-player spacing](assets/screenshots/fullgame_possessions.png)
+- **Two-tone foreground leg occlusion (`FloorOcclusion`):** Floor-projected arrows, target rings, guard zones, and open-catch halos never float flat over players' bodies. BasketVision samples bright and dark hardwood prototypes around each player's lower body and composites players' shins and sneakers cleanly **above** every floor graphic while keeping jersey tags sharp on the top layer.
+- **Interactive `CONTROLS` switchboard:** Alongside the `CHALK` bar (`OFF`, `-> RUN`, `--> PASS`, `-\| SCREEN`, `O ZONE`) and `EDIT` bar (`UNDO`, `CLEAR`, `SET [`, `SET ]`, `FULL SHOT`), the `BOARD` row toggles `GUARD` (defender contest rings), `AREA HULL` (team spacing convex hull polygon on the 2D board), `HALF COURT` (full-court vs. active half-court zoom), and `CAM FOV` (broadcast camera ground-plane frustum), while the `VIDEO` row toggles `BOXES & COURT`, `JERSEY TAGS`, and active team focus.
+- **Persistence and undo:** Strokes are scoped to the active calibrated possession segment, auto-hide on cutaway replays, save automatically to `annotations.json`, and support `UNDO`, `CLEAR`, or pressing `Esc` mid-drag to cancel only the active stroke.
 
-### 2. Player-snapped floor chalkboard, foreground leg occlusion, and live `TUNE` panel
+![1600x900 tactical card close-up showing RUN cut arrow with target ring, PASS dashed arrow, SCREEN T-bar, ZONE ellipse, and foreground leg occlusion](assets/screenshots/floor_chalkboard.png)
 
-Draw animated tactical plays directly on either the calibrated broadcast hardwood or the 2D court without strokes obscuring players' legs or drifting when playback resumes:
+### 2. Live 10-slider tactical floor tuner (`TUNE`, key `P`)
 
-- Press `D` (or open `CONTROLS`), pick `RUN`, `PASS`, `SCREEN`, or `ZONE`, and drag directly on the video floor or the 2D board (`UNDO`, `CLEAR`, or press `Esc` mid-drag to cancel only the active stroke).
-- Strokes started within `0.95 m` of a player automatically snap to that player's track ID, move with them during playback, and turn the `0.72 m` floor target ring from amber to emerald once the cutter arrives within `0.85 m`.
-- Two-tone local floor segmentation (`FloorOcclusion`) composites player shins and sneakers cleanly above projected arrows and halos. Press `P` (or select the `TUNE` tab) to adjust 10 live parameters (`LEG OCCLUDE`, `LEG MASK SENS`, `SNAP RADIUS`, `ARRIVE DIST`, `TARGET RING`, `CHALK WIDTH`, `HALO OPACITY`, `GUARD RADIUS`, `OPEN THRESH`, `OPEN HALO`; hold `Shift+Drag` for fine stepping, right-click any slider to reset, auto-saved to `bin\data\_user_prefs.json`).
+Press `P` (or click the `TUNE` tab) to tune every floor arrow, snapping threshold, guard halo, and leg-occlusion parameter live without occluding the broadcast video or 2D court:
 
-![Player-snapped floor chalkboard with foreground leg occlusion](assets/screenshots/floor_chalkboard.png)
+- **Chalk & arrow controls:** `SNAP RADIUS` (`0.30-2.20 m`, default `0.95 m`), `ARRIVE DIST` (`0.25-2.00 m`, `0.85 m`), `TARGET RING` (`0.30-1.60 m`, `0.72 m`), `CHALK WIDTH` (`0.50-2.00x`, `1.00x`), and `HALO OPACITY` (`0.20-1.80x`, `1.00x`).
+- **Spacing & occlusion controls:** `GUARD RADIUS` (`0.60-3.00 m`, `1.50 m`), `OPEN THRESH` (`1.80-6.00 m`, `3.50 m`, updates open-look detection live), `OPEN HALO` (`0.50-2.20 m`, `1.10 m`), `LEG OCCLUDE` (`0-100%`, `100%`), and `LEG MASK SENS` (`0.40-2.20x`, `1.00x`).
+- **Quick interactions:** Sliders snap gently to factory defaults; hold `Shift+Drag` for continuous fine adjustment, scroll the mouse wheel to step, right-click any slider to reset it individually, or use the bottom `GUARD: ON/OFF`, `LEG: 100%/60%/OFF`, and `RESET ALL` pills. All settings persist automatically to `bin\data\_user_prefs.json`.
 
-### 3. Defender guard zones, open-shooter halos, and matchup separation curves
+![Live 10-slider TUNE panel adjusting floor arrow width, snap/arrival thresholds, guard rings, and foreground leg occlusion in real time](assets/screenshots/live_tuner_panel.png)
 
-Inspect defensive contests, open catch-and-shoot windows, and screen navigation across any possession:
+### 3. Defender guard zones, emerald open-shooter halos, dual-player links, and `MATCHUP` curves
 
-- Press `G` (`GUARD`) to toggle `1.50 m` perspective defender contest zones and emerald `OPEN` catch halos (`>= 3.50 m` from the nearest defender) simultaneously on the broadcast floor and 2D court.
-- Select any two players with `Click` followed by `Shift+Click` (or press `M` for `MATCHUP`) to render their synchronized court-meter distance link and plot the full-possession `MATCHUP SEPARATION` curve with `1.1 m SCREEN` and `3.5 m OPEN` thresholds. Click any point on the curve to scrub directly to that frame.
+Quantify perimeter closeouts, screen separation, and open catch-and-shoot windows frame by frame:
 
-![Guard zones, emerald open-shooter halos, and pairwise matchup curve](assets/screenshots/matchup_and_open_halos.png)
+- **Perspective `GUARD` rings & `OPEN` halos (`G`):** Projects `1.50 m` dashed blue defender contest rings, nearest-defender floor links, and dual `1.10 m`/`0.78 m` emerald open-catch halos (`OPEN X.Xm` pills) whenever an offensive player has `>= 3.50 m` of separation from the nearest defender, synchronized across both the broadcast floor and 2D board.
+- **Dual-player court-meter link (`Click` + `Shift+Click`):** Selecting any two players renders synchronized `0.38 m` foot rings, a `0.35 m`-step perspective dashed floor connector, and a live court-meter distance pill on both views.
+- **Interactive `MATCHUP SEPARATION` curve (`M`):** Plots full-possession pairwise separation with solid measured segments, dashed occlusion bridges, and `1.1 m SCREEN` / `3.5 m OPEN` reference lines (`MED`, `MIN`, `NOW`). Click any point along the curve to scrub the video straight to that frame.
 
-### 4. Counterfactual "What-If" simulation and 1600x900 tactical card export
+![Defender guard zones, emerald OPEN shooter halos, dual-player distance link, and interactive MATCHUP SEPARATION curve](assets/screenshots/matchup_and_open_halos.png)
 
-Test alternative defensive rotations or spacing adjustments without modifying saved tracking caches:
+### 4. Broadcast-linked counterfactual "What-If" simulation and `1600x900` card export
 
-- Pause playback (`Space`) and drag any player token on the 2D court. A dashed origin ring, leg-occluded displacement vector, and gold target ring mirror onto the live broadcast floor while `TEAM GEOMETRY & SPACING` updates signed deltas (`SPACING`, `COMPACT`, `AREA`, `WIDTH`, `DEPTH`) in real time.
-- Press `0` to reset all What-If overrides cleanly, or press `R` (`SAVE PNG`) to export a collision-safe `1600x900` PNG tactical card into `bin\data\exports\`.
+Test defensive rotations or spacing adjustments without mutating saved tracking caches:
 
-![Broadcast-linked counterfactual What-If spacing simulation](assets/screenshots/whatif_simulation.png)
+- Pause playback (`Space`) and drag any player token on the 2D walnut court. A `0.65 m` dashed origin ring, a leg-occluded **displacement arrow**, and a `0.75 m` gold target ring project directly onto the live broadcast hardwood while `TEAM GEOMETRY & SPACING` updates signed deltas (`WIDTH`, `DEPTH`, `AREA`, `SPACING`, `COMPACT`, `COVERED`) in real time.
+- Press `0` to reset all What-If player overrides cleanly, or press `R` (`SAVE PNG`) to export a collision-safe `1600x900` PNG tactical card into `bin\data\exports\`.
 
-### 5. Multi-arena colored courts and Companion Web analytics studio
+![Broadcast-linked What-If displacement arrow, origin/target floor rings, and live signed team spacing deltas](assets/screenshots/whatif_simulation.png)
 
-Court calibration and 30-team branding handle both standard hardwood and painted NBA Cup floors. Click `STATS` inside the desktop app (or run `python tools/stats_web.py` and open `http://127.0.0.1:8765`) for cross-game read-only SQLite analytics, including a 4-card KPI strip, half-court SVG spacing view, 40-player sortable leaderboard, and desktop-synced possession jumps.
+### 5. Live playback, clip import, full-game possession timeline, and multi-arena courts
 
-![Multi-arena NBA Cup colored court calibration and 30-team crests](assets/screenshots/nbacup_colored_court.png)
+- **Instant 60 fps review & `+ IMPORT`:** Switch among cached clips from the top-left clip picker, or click `+ IMPORT` to run offline `CUDA -> DirectML -> CPU` perception on any new `.mp4` broadcast clip and save a random-access FrameCache bundle for instant 60 fps scrubbing.
+- **Possession & quarter navigation:** Press `Space` to play or pause, `Left` / `Right` to step frame by frame, click colored possession blocks (`P01..P230`) or quarter filters (`ALL`, `Q1`-`Q4`) to jump directly to a play, enable `SKIP CUT` to jump past non-court replays automatically, and scroll the mouse wheel (`1x`-`3x`) with drag-pan to inspect crowded paint actions.
+
+![Live desktop studio overview with formation metrics bar and clip selector](assets/screenshots/01_studio_workspace.png)
+
+![Full-game 230-possession timeline navigation and dual-player court-meter spacing](assets/screenshots/fullgame_possessions.png)
+
+- **Multi-arena & NBA Cup colored courts:** Court-line homography and 30-team NBA branding work across both classic maple floors and saturated painted NBA Cup courts.
+
+![NBA Cup painted floor calibration and 30-team NBA branding](assets/screenshots/nbacup_colored_court.png)
 
 ### Keyboard and mouse shortcuts
 
@@ -58,7 +74,7 @@ Court calibration and 30-team branding handle both standard hardwood and painted
 | `Space` | Play or pause broadcast playback |
 | `Left` / `Right` | Step one frame backward or forward |
 | `Mouse Wheel` + `Drag` | Zoom (`1x`-`3x`) and pan the broadcast viewport |
-| `Click` + `Shift+Click` | Select two players to show court-meter distance link and `MATCHUP` curve |
+| `Click` + `Shift+Click` | Select two players for court-meter distance link and `MATCHUP` curve |
 | `D` | Toggle floor chalkboard drawing mode (`RUN`, `PASS`, `SCREEN`, `ZONE`) |
 | `G` | Toggle `1.50 m` defender guard zones and `>= 3.50 m` emerald `OPEN` halos |
 | `M` | Open the pairwise `MATCHUP SEPARATION` curve tab |
@@ -66,14 +82,14 @@ Court calibration and 30-team branding handle both standard hardwood and painted
 | `Drag on 2D court` (paused) | Move a player for live counterfactual What-If spacing simulation |
 | `0` | Reset What-If player overrides |
 | `R` | Export a `1600x900` PNG tactical card (`bin\data\exports\`) |
-| `Esc` | Cancel active drag/overlay step by step (double-`Esc` to exit) |
+| `Esc` | Cancel active drag or overlay step by step (double-`Esc` to exit) |
 
 ## Prerequisites
 
 - **OS and CPU:** Windows 10 or 11 x64 with AVX2 support (Release x64 compiles with `/arch:AVX2`), Microsoft Visual C++ 2015-2022 Redistributable (x64), Windows Media Foundation (install the Media Feature Pack on Windows N or KN editions), and an OpenGL driver for GUI modes.
 - **C++ toolchain and framework:** Visual Studio 2022 (`v143` toolset, `/std:c++latest`) and [openFrameworks 0.12.1](https://openframeworks.cc/download/) (`of_v0.12.1_vs_64_release`) with bundled `ofxGui` and `ofxOpenCv` (OpenCV 4.11 static libraries).
 - **GPU inference (optional):** NVIDIA GPU with CUDA 12.8 and cuDNN 9 for `OrtCuda`, or a DirectX 12 GPU for `OrtDml`. CPU fallbacks (`OrtCpu` and `OpenCvCpu`) require no GPU driver setup.
-- **Python:** Python 3.10 or newer. The Companion Web server ([tools/stats_web.py](tools/stats_web.py)) runs on the Python standard library alone; [requirements.txt](requirements.txt) lists optional packages for offline perception, model export, and the full Python unit test suite.
+- **Python (optional):** Python 3.10 or newer with [requirements.txt](requirements.txt) for offline Python perception scripts, model export helpers, and the Python unit test suite.
 
 ## Configuration and setup
 
@@ -112,7 +128,7 @@ Large videos, FrameCache bundles, and `.onnx` model weights are excluded from Gi
 
 ### 4. Install Python dependencies (optional)
 
-Install packages listed in [requirements.txt](requirements.txt) if you plan to run offline Python perception pipelines, export ONNX models, or execute the full Python unit test suite:
+Install packages listed in [requirements.txt](requirements.txt) if you plan to run offline Python perception tools, export ONNX models, or execute the Python unit test suite:
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -135,9 +151,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\test.ps1
 python -m unittest discover -s tools -p "test_*.py"
 ```
 
-## Running the application
-
-### Desktop and headless CLI (`bin\MiniProject.exe`)
+## Running `bin\MiniProject.exe`
 
 Run commands with `bin\` as the working directory so openFrameworks resolves `data\`. Headless commands delay-load OpenGL and run without a display.
 
@@ -146,21 +160,14 @@ Run commands with `bin\` as the working directory so openFrameworks resolves `da
 | `bin\MiniProject.exe --demo` | Launch synthetic scene UI mode with no video or weights required | Yes |
 | `bin\MiniProject.exe --real <video>` | Open a broadcast video in replay review mode | Yes |
 | `bin\MiniProject.exe --selftest` | Run UI self-tests and write `bin\data\ui_selftest.txt` | Hidden window |
-| `bin\MiniProject.exe --shot` / `--shotreal <video> <frame>` | Capture offscreen UI screenshots | Hidden window |
+| `bin\MiniProject.exe --shot` | Capture offscreen synthetic UI screenshots | Hidden window |
+| `bin\MiniProject.exe --shotreal <video> <frame> [--shot-pane controls\|matchup\|metrics\|tuner] [--shot-chalk] [--shot-guard] [--shot-hull] [--shot-out <out.png>]` | Capture live offscreen UI screenshots with optional active pane, 4-tool floor arrows, guard halos, and convex hull | Hidden window |
 | `bin\MiniProject.exe --card <video> <frame> [out.png] [--matchup [jA jB]] [--guard] [--demo-chalk] [--demo-whatif]` | Export a headless 1600x900 PNG tactical card | No |
 | `bin\MiniProject.exe --test [replay\|metrics\|tracker\|tactical\|detector\|calib\|framecache\|all]` | Run headless C++ module self-tests | No |
 | `bin\MiniProject.exe --analyze <video> [start] [count] [output]` | Run Stage 1 offline analysis and write `tracks.json` | No |
 | `bin\MiniProject.exe --replaylog <video> <frame>` | Print frame tracks, jerseys, and court coordinates | No |
 | `bin\MiniProject.exe --pipeline <video> [start] [count]` | Run per-frame pipeline diagnostics | No |
 | `bin\MiniProject.exe --probe <video> [start] [count] [every] [prefix]` | Export calibration overlay PNG and detection CSV | No |
-
-### Companion Web analytics studio
-
-Start the local read-only SQLite web dashboard (listens on `http://127.0.0.1:8765`, stdlib only):
-
-```powershell
-python tools/stats_web.py
-```
 
 ## Source layout
 
@@ -198,7 +205,7 @@ python tools/stats_web.py
 └── tools/
     ├── vision/               # Offline court, ball, and jersey specialist modules
     ├── pipeline/             # Full-game offline perception orchestrator
-    ├── stats/                # Read-only SQLite analytics engine and loopback web studio
+    ├── stats/                # Offline SQLite telemetry and experimental web tools
     ├── colab_train/          # Model training and ONNX verification scripts
     └── test_*.py             # Python unittest suite
 ```

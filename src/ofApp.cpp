@@ -1958,7 +1958,7 @@ void ofApp::drawUi(float w, float h) {
 
     bv::ui::drawRoundHeader(L, shell_, trackedCount(frame_, Team::A), trackedCount(frame_, Team::B));
     minimap_.draw(L, makeMinimapScene());
-    if (mode_ == Mode::Shot) {
+    if (mode_ == Mode::Shot && !opts_.shotUseDeck) {
         bv::ui::SidePanel::draw(L, panel_, shell_.teamBranding);
     } else {
         const bv::ui::ControlDeckState deck = makeControlDeckState();

@@ -167,6 +167,15 @@ void ofApp::renderShotReal(const std::string& file, int frame) {
     }
     playhead_ = std::max(0, std::min(frame, realCount_ - 1));
     shell_.playing = false;
+    if (opts_.shotUseDeck) {
+        paneMode_ = static_cast<bv::ui::BottomPaneMode>(opts_.shotPaneMode);
+    }
+    if (opts_.shotGuard) {
+        showMatchups_ = true;
+    }
+    if (opts_.shotHull) {
+        showAreaHull_ = true;
+    }
 
     showRealFrame(true);
     if (!haveResult_) {
@@ -174,6 +183,63 @@ void ofApp::renderShotReal(const std::string& file, int frame) {
                             << " (run --analyze first or verify tracks.json)";
         ofExit(1);
         return;
+    }
+
+    if (opts_.shotChalk) {
+        chalkboard_.clearAll();
+        int lo = std::max(0, playhead_ - 90);
+        int hi = std::min(realCount_ - 1, playhead_ + 90);
+        Team segOffense = Team::Unknown;
+        if (shell_.activeSegment >= 0 &&
+            shell_.activeSegment < static_cast<int>(shell_.segments.size())) {
+            const auto& seg = shell_.segments[static_cast<std::size_t>(shell_.activeSegment)];
+            lo = seg.startFrame;
+            hi = seg.endFrame;
+            if (seg.kind != bv::SegmentKind::DeadBall) {
+                segOffense = seg.offenseTeam;
+            }
+        }
+        auto findDemoSnap = [&](const glm::vec2& pt, float maxDistM, int excludeSid = -1) -> int {
+            if (segOffense != Team::Unknown) {
+                int   bestOff  = -1;
+                float bestDist = maxDistM;
+                for (const bv::Track& tr : frame_.tracks) {
+                    if (tr.team != segOffense || (!tr.onCourt && !tr.replayEstimated)) continue;
+                    if (!std::isfinite(tr.courtM.x) || !std::isfinite(tr.courtM.y)) continue;
+                    const int sid = tr.selectionId();
+                    if (sid < 0 || sid == excludeSid) continue;
+                    const float d = glm::distance(tr.courtM, pt);
+                    if (d <= bestDist) {
+                        bestDist = d;
+                        bestOff  = sid;
+                    }
+                }
+                if (bestOff >= 0) return bestOff;
+            }
+            return bv::ui::Chalkboard::findSnapPlayer(frame_, pt, maxDistM, excludeSid);
+        };
+        const glm::vec2 passStartM{25.4f, 1.5f};
+        const glm::vec2 runStartM{20.6f, 4.9f};
+        const int runAnchorId  = findDemoSnap(runStartM, 3.0f);
+        const int passAnchorId = findDemoSnap(passStartM, 3.0f, runAnchorId);
+        auto trackTeamOf = [&](int sid) -> Team {
+            if (sid < 0) return Team::Unknown;
+            for (const bv::Track& tr : frame_.tracks) {
+                if (tr.selectionId() == sid) return tr.team;
+            }
+            return Team::Unknown;
+        };
+        const Team passTeam = trackTeamOf(passAnchorId);
+        const Team runTeam  = trackTeamOf(runAnchorId);
+        const int passEndId = (passAnchorId >= 0 && runAnchorId >= 0 &&
+                               passAnchorId != runAnchorId &&
+                               passTeam != Team::Unknown && passTeam == runTeam)
+                                  ? runAnchorId : -1;
+        chalkboard_.addStroke({bv::ui::ChalkTool::PassArrow,  passStartM,     {20.6f, 4.9f},  lo, hi, Team::Unknown, passAnchorId, passEndId});
+        chalkboard_.addStroke({bv::ui::ChalkTool::RunArrow,   runStartM,      {25.2f, 6.8f},  lo, hi, Team::Unknown, runAnchorId,  -1});
+        chalkboard_.addStroke({bv::ui::ChalkTool::ZoneCircle, {25.2f, 6.8f},  {26.55f, 6.8f}, lo, hi, Team::Unknown, -1,           -1});
+        chalkboard_.addStroke({bv::ui::ChalkTool::ScreenBar,  {20.0f, 10.6f}, {21.5f, 8.8f},  lo, hi, Team::Unknown, -1,           -1});
+        chalkboard_.setTool(bv::ui::ChalkTool::RunArrow);
     }
 
     bv::ui::SidePanel::build(panel_, metricsA_, metricsB_, activeIsA_);
@@ -191,8 +257,25 @@ void ofApp::renderShotReal(const std::string& file, int frame) {
     shotFbo_.end();
 
     shotFbo_.readToPixels(shotPixels_);
-    const std::string out = dataPath(file);
-    const bool ok = ofSaveImage(shotPixels_, out);
+    const std::string out = opts_.shotOutPath.empty() ? dataPath(file) : opts_.shotOutPath;
+    bool ok = false;
+    if (!opts_.shotOutPath.empty()) {
+        std::filesystem::path fsOut;
+        if (bv::pathutil::makeFsPath(out, fsOut)) {
+            std::error_code ec;
+            if (fsOut.has_parent_path()) {
+                std::filesystem::create_directories(fsOut.parent_path(), ec);
+            }
+            ofBuffer pngBuf;
+            if (ofSaveImage(shotPixels_, pngBuf, OF_IMAGE_FORMAT_PNG)) {
+                std::ofstream ofs(fsOut, std::ios::binary | std::ios::trunc);
+                ofs.write(pngBuf.getData(), static_cast<std::streamsize>(pngBuf.size()));
+                ok = ofs.good();
+            }
+        }
+    } else {
+        ok = ofSaveImage(shotPixels_, out);
+    }
     std::string markers, estimates, jerseys;
     for (const bv::Track& player : frame_.tracks) {
         const auto label = ofToString(player.id) + ":" + bv::ui::teamCode(player.team, shell_.teamBranding);
