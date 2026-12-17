@@ -1,0 +1,29 @@
+# BasketVision Python Dependencies
+#
+# Note: Companion Web (tools/stats_web.py), tools/stats_engine.py, and
+# tools/stats_agent.py run on Python 3.10+ stdlib only (zero pip install
+# required for basic web and SQLite stats review).
+#
+# Install this file only when running offline video analysis, clip export,
+# or report figure/PDF generation:
+#   pip install -r requirements.txt
+
+# Offline vision pipeline & MP4 clip export
+numpy>=1.24
+opencv-python>=4.8
+scipy>=1.11
+onnxruntime>=1.16
+Pillow>=10.0
+imageio-ffmpeg>=0.4.9
+
+# Report figures & PDF build (tools/make_report_figures.py, tools/make_report_pdf.py)
+matplotlib>=3.7
+markdown>=3.5
+pymupdf>=1.23
+
+# Optional model training & ONNX export (uncomment only if retraining models)
+# torch>=2.1
+# torchvision>=0.16
+# onnx>=1.15
+# ultralytics>=8.0
+# timm>=0.9

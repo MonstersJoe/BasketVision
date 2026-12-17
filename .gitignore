@@ -1,0 +1,73 @@
+# ===========================================================================
+# MiniProject/.gitignore
+#
+# 原则：**只把能重新生成或体积很小的东西入库**。
+# 视频、帧缓存、ONNX 模型、数据集、编译产物一律排除 —— 这个目录旁边光是
+# bin/data 就有 16 GB，Dataset 另有 16 GB，全加进去会把仓库撑爆。
+# ===========================================================================
+
+# ---- 构建产物 -------------------------------------------------------------
+bin/*.exe
+bin/*.lib
+bin/*.exp
+bin/*.dll
+bin/ort_dml/
+bin/*.ilk
+bin/*.pdb
+dll/**/*.dll
+dll/**/*.lib
+dll/**/*.pdb
+third_party/onnxruntime/
+obj/
+enc_temp_folder/
+*.tmp
+*.obj
+
+# ---- 视频 / 帧缓存 / 模型 -------------------------------------------------
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.part
+bin/data/cache/
+bin/data/models/*.onnx
+*.onnx.data
+third_party/**/*.onnx
+third_party/**/*.pt
+tools/bin/
+
+# ---- 本地备份 / 诊断产物（可重新生成） ------------------------------------
+_backup_*/
+data/eval/probe/
+
+# ---- 数据集与原始素材（DATA.md §5：不入库） -------------------------------
+Dataset/
+data/raw/
+data/cache/
+data/eval/frames/
+data/eval/probe/*_detail.csv
+data/eval/probe/*_dets.csv
+data/eval/*.mp4
+data/eval/*.png
+
+# ---- 上一版 Python 原型留下的中间产物 ------------------------------------
+data/eval/annotate/__pycache__/
+tools/__pycache__/
+tools/colab_train/__pycache__/
+
+# ---- Standalone-root Visual Studio / packaging / Python ignores -----------
+.vs/
+*.user
+*.suo
+dist/
+.pytest_cache/
+__pycache__/
+*.pyc
+
+# ---- 保留（体积小、可以作为证据） ----------------------------------------
+#   docs/fig/*.png           报告插图
+#   data/eval/annotate/*.png 人工标注帧（标定真值来源）
+#   paint/*.json             人工点击的真值点
+#   bin/data/*.txt           自测 / 报告文本
+#   bin/data/ui_shot_*.png   界面截图

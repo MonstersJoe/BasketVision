@@ -1,0 +1,115 @@
+"""Stage P3: Cutaway-Purged, 4-DOF Spherical-Flow, 10 Hz Wide-Grid Court Calibration (calib.bvbin v4, BVCAL001).
+
+Backward-compatible shim delegating to the canonical `vision.calib` subpackage.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+
+_TOOLS_DIR = Path(__file__).resolve().parent
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
+
+from vision.calib import (
+    COURT_VERTS,
+    CUDA12_DIR,
+    DEFAULT_COURT_L,
+    DEFAULT_COURT_W,
+    HM_COLS,
+    HM_ROWS,
+    IMAGENET_MEAN,
+    IMAGENET_STD,
+    KP_H,
+    KP_W,
+    PROJECT,
+    STRIDE_HM,
+    TOOLS_DIR,
+    _cosine_smooth_1d,
+    _fit_rotational_dh,
+    _gray_corr,
+    _homography_from_ptz,
+    _project_ptz_floor,
+    _refine_existing_calib,
+    _run_calibration_pipeline,
+    _trim_and_split_by_ptz,
+    build_static_mask,
+    compute_frame_hist_and_thumb,
+    compute_seed_anchor_h,
+    cpp_check_calib_h,
+    decompose_h_pose,
+    emit_progress,
+    estimate_mjpg_live_step,
+    estimate_shared_camera_ba,
+    extract_kp_subpix,
+    filter_shot_anchors_by_focal,
+    fuse_shot_flow_and_anchors,
+    implied_focal_px,
+    interior_sanity_grid,
+    kabsch_so3,
+    load_court_dims,
+    load_kp_session,
+    load_seed_anchors,
+    main,
+    match_static_floor_correspondences,
+    nba_court_vertices,
+    prep_kp,
+    project_pts,
+    resolve_kp_model_path,
+    sanity_check_h,
+    smooth_dense_shot_homographies,
+    solve_frame_h_from_kps,
+    solve_ptz_fixed_c,
+    split_shot_on_visual_cuts,
+    visible_image_grid,
+    write_json_atomic,
+)
+
+__all__ = [
+    "COURT_VERTS",
+    "CUDA12_DIR",
+    "DEFAULT_COURT_L",
+    "DEFAULT_COURT_W",
+    "HM_COLS",
+    "HM_ROWS",
+    "IMAGENET_MEAN",
+    "IMAGENET_STD",
+    "KP_H",
+    "KP_W",
+    "PROJECT",
+    "STRIDE_HM",
+    "build_static_mask",
+    "compute_frame_hist_and_thumb",
+    "compute_seed_anchor_h",
+    "cpp_check_calib_h",
+    "decompose_h_pose",
+    "emit_progress",
+    "estimate_mjpg_live_step",
+    "estimate_shared_camera_ba",
+    "extract_kp_subpix",
+    "filter_shot_anchors_by_focal",
+    "fuse_shot_flow_and_anchors",
+    "implied_focal_px",
+    "interior_sanity_grid",
+    "kabsch_so3",
+    "load_court_dims",
+    "load_kp_session",
+    "load_seed_anchors",
+    "main",
+    "match_static_floor_correspondences",
+    "nba_court_vertices",
+    "prep_kp",
+    "project_pts",
+    "resolve_kp_model_path",
+    "sanity_check_h",
+    "smooth_dense_shot_homographies",
+    "solve_frame_h_from_kps",
+    "solve_ptz_fixed_c",
+    "split_shot_on_visual_cuts",
+    "visible_image_grid",
+    "write_json_atomic",
+]
+
+if __name__ == "__main__":
+    main()

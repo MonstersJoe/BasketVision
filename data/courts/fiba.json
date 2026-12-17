@@ -1,0 +1,15 @@
+{
+  "name": "FIBA",
+  "units": "m",
+  "source": "METRICS.md appendix B (FIBA official court, 2010+)",
+  "note": "Free-throw circle shares the centre-circle radius (FIBA rule: both 1.80 m). restrictedAreaRadius is the no-charge semicircle under the basket.",
+  "length": 28.0,
+  "width": 15.0,
+  "paintWidth": 4.9,
+  "paintDepth": 5.8,
+  "threeRadius": 6.75,
+  "cornerThreeDist": 0.9,
+  "rimToBaseline": 1.575,
+  "centerCircleRadius": 1.8,
+  "restrictedAreaRadius": 1.25
+}

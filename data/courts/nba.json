@@ -1,0 +1,15 @@
+{
+  "name": "NBA",
+  "units": "m",
+  "source": "METRICS.md appendix B (28.65 x 15.24, paint 4.88 x 5.79, three 7.24, corner 0.91). rimToBaseline / centerCircleRadius / restrictedAreaRadius are not in appendix B: converted from NBA rules (basket 5 ft 3 in = 1.6002 m, centre circle 6 ft = 1.8288 m, no-charge arc 4 ft = 1.2192 m) and rounded to cm.",
+  "note": "Free-throw circle shares the centre-circle radius (NBA: both 6 ft).",
+  "length": 28.65,
+  "width": 15.24,
+  "paintWidth": 4.88,
+  "paintDepth": 5.79,
+  "threeRadius": 7.24,
+  "cornerThreeDist": 0.91,
+  "rimToBaseline": 1.6,
+  "centerCircleRadius": 1.83,
+  "restrictedAreaRadius": 1.22
+}

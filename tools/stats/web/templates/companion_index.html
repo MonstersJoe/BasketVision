@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BasketVision Studio · Analytics &amp; Broadcast Companion</title>
+<link rel="stylesheet" href="/static/studio.css">
+</head>
+<body>
+<div class="app-shell">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand-bar">
+      <div class="brand-left">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#12161F" stroke="#4F8BFF" stroke-width="1.6"/>
+          <circle cx="14" cy="14" r="7.5" stroke="#FF7847" stroke-width="1.7"/>
+          <path d="M6.8 14H21.2M14 6.5V21.5M9 8.7C11 11.2 11 16.8 9 19.3M19 8.7C17 11.2 17 16.8 19 19.3" stroke="#F0F4F9" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <div class="brand-title">BasketVision <span class="studio-tag">Studio</span></div>
+          <div class="brand-sub">Tactical Telemetry &amp; Stats Companion</div>
+        </div>
+      </div>
+      <span class="pill pill-muted mono" title="Loopback only">127.0.0.1</span>
+    </div>
+
+    <!-- 1. DESKTOP BRIDGE CARD (PHASE 2) -->
+    <section class="card" id="desktopCard">
+      <div class="card-header">
+        <span class="card-title">桌面端联动 · Desktop Bridge</span>
+        <span class="pill pill-muted" id="desktopStatusPill">
+          <span class="dot dot-offline" id="desktopStatusDot"></span>
+          <span id="desktopStatusText">Offline</span>
+        </span>
+      </div>
+      <div class="kv-grid">
+        <div class="kv-item">
+          <div class="kv-label">Active Clip</div>
+          <div class="kv-val mono" id="dtClip">—</div>
+        </div>
+        <div class="kv-item">
+          <div class="kv-label">Frame / Time</div>
+          <div class="kv-val mono" id="dtFrame">—</div>
+        </div>
+        <div class="kv-item">
+          <div class="kv-label">Selected Player</div>
+          <div class="kv-val mono" id="dtPlayer">None</div>
+        </div>
+        <div class="kv-item">
+          <div class="kv-label">Segment / State</div>
+          <div class="kv-val mono" id="dtSeg">—</div>
+        </div>
+      </div>
+      <div class="row-between" style="margin-bottom:6px;">
+        <label class="toggle-label">
+          <input type="checkbox" id="followDesktopToggle" checked>
+          <span>跟随桌面端比赛 · Follow Desktop</span>
+        </label>
+      </div>
+      <div class="row">
+        <button class="btn btn-sm" id="btnPlayPause" style="flex:1;">⏯ Play / Pause</button>
+        <button class="btn btn-sm" id="btnSyncClip" style="flex:1;">⇄ 桌面切到本场</button>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <button class="btn btn-primary btn-sm" id="btnAnalyzeContextSegment" style="flex:1;" disabled title="桌面端未连接或尚未加载比赛 · Waiting for active clip">
+          🎯 分析当前回合
+        </button>
+        <button class="btn btn-orange btn-sm" id="btnAnalyzeContextPlayer" style="flex:1;" disabled title="请先在桌面端选中一名球员 · Select a player in MiniProject.exe first">
+          👤 分析当前选中球员
+        </button>
+      </div>
+      <div class="brand-sub mono" id="dtAckLine" style="margin-top:6px;">IPC: idle</div>
+    </section>
+
+    <!-- 2. MATCH LIBRARY SELECTOR -->
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">比赛缓存库 · Match Library</span>
+        <div class="row">
+          <span class="brand-sub mono" id="matchCountHint">0</span>
+          <button class="btn btn-sm" id="btnReloadMatches" title="刷新比赛列表">↻</button>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="search-field-wrap">
+          <input type="search" id="matchSearchInput" placeholder="搜索球队 / 日期 / 比赛..." aria-label="Search cached matches">
+          <span class="kbd-hint">/</span>
+        </div>
+        <select id="matchSelect" aria-label="Match Library"></select>
+        <div class="match-meta-bar" id="matchFreshnessBar">
+          <span class="pill pill-muted">Loading...</span>
+        </div>
+        <button class="btn btn-primary btn-block" id="btnExportStats">
+          <span>⚡ 导出 / 刷新统计索引 · Export / Refresh Stats</span>
+        </button>
+        <button class="btn btn-sm btn-block" id="btnExportMissing" title="批量为缺少最新 stats_index.json 的缓存比赛生成统计索引">
+          ⚡ 补齐未导出索引
+        </button>
+      </div>
+    </section>
+
+    <!-- 2B. PER-CLIP BOOKMARKS & CHALKBOARD ANNOTATIONS -->
+    <section class="card" id="bookmarksCard" style="display:none;">
+      <div class="card-header">
+        <span class="card-title">桌面书签与批注 · Bookmarks</span>
+        <div class="row">
+          <span class="pill pill-accent mono" id="bookmarksCountPill">0</span>
+          <button class="btn btn-sm" id="btnReloadBookmarks" title="刷新书签与批注">↻</button>
+        </div>
+      </div>
+      <div class="bookmarks-list" id="bookmarksList"></div>
+    </section>
+
+    <!-- 3. QUICK DETERMINISTIC ANALYTICS PRESETS (100% REAL) -->
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">确定性战术报告 · Presets</span>
+        <span class="pill pill-good">100% Real</span>
+      </div>
+      <div class="preset-grid" id="presetGrid">
+        <button class="btn preset-btn" data-preset="match_summary">
+          <span class="p-zh">比赛总览</span><span class="p-en">match_summary</span>
+        </button>
+        <button class="btn preset-btn" data-preset="player_leaderboard">
+          <span class="p-zh">球员排行</span><span class="p-en">player_leaderboard</span>
+        </button>
+        <button class="btn preset-btn" data-preset="matchups">
+          <span class="p-zh">对位防守</span><span class="p-en">matchups</span>
+        </button>
+        <button class="btn preset-btn" data-preset="top_possessions">
+          <span class="p-zh">关键回合</span><span class="p-en">top_possessions</span>
+        </button>
+        <button class="btn preset-btn" data-preset="cross_match">
+          <span class="p-zh">跨场对比</span><span class="p-en">cross_match</span>
+        </button>
+        <button class="btn preset-btn" data-preset="export_csv">
+          <span class="p-zh">导出 CSV</span><span class="p-en">export_csv</span>
+        </button>
+        <button class="btn preset-btn" data-preset="export_md" style="grid-column: span 2;">
+          <span class="p-zh">导出 Markdown 战术简报</span><span class="p-en">export_md</span>
+        </button>
+        <button class="btn preset-btn btn-primary" id="btnExportHtmlReport" data-action="export-html" style="grid-column: span 2;">
+          <span class="p-zh">📄 导出单页 HTML 报告</span><span class="p-en">standalone offline report</span>
+        </button>
+      </div>
+      <div class="onoff-box">
+        <label class="field-label" for="onOffPlayerSelect">
+          <span>在场 / 不在场对比 · Player On/Off</span>
+          <span class="mono" id="playerCountHint">0 players</span>
+        </label>
+        <div class="row" style="margin-bottom:6px;">
+          <select id="onOffPlayerSelect" style="flex:1;"></select>
+        </div>
+        <div class="row">
+          <input type="text" id="onOffJerseyInput" class="mono" placeholder="或直接输入球衣号 e.g. 77" style="flex:1;">
+          <button class="btn btn-orange btn-sm" id="btnRunOnOff">运行 On/Off</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. LOCAL MODEL PANEL (UI SHELL READY · BACKEND DEFERRED) -->
+    <details class="card sidebar-collapse" id="localModelDetails">
+      <summary>
+        <span class="card-title">本地模型配置 · Local Model</span>
+        <span class="pill pill-warn">UI Preview</span>
+      </summary>
+      <div class="deferred-banner">
+        模型界面已就绪 · 推理后端暂未接入 (UI Preview)
+      </div>
+      <div class="stack">
+        <div>
+          <label class="field-label" for="modelRuntime">推理运行时 · Runtime</label>
+          <select id="modelRuntime">
+            <option value="ollama">Ollama</option>
+            <option value="lmstudio">LM Studio</option>
+            <option value="llamacpp">llama.cpp (llama-server)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="modelSelect">推荐模型 · Model</label>
+          <select id="modelSelect">
+            <option value="qwen3:4b">qwen3:4b (2.8 GB VRAM)</option>
+            <option value="qwen2.5:7b">qwen2.5:7b (5.0 GB VRAM)</option>
+            <option value="qwen3:8b">qwen3:8b (5.4 GB VRAM)</option>
+            <option value="__custom__">Custom (自定义模型)</option>
+          </select>
+        </div>
+        <div id="customModelWrap" style="display:none;">
+          <label class="field-label" for="customModelInput">自定义模型名称 · Custom Model ID</label>
+          <input type="text" id="customModelInput" class="mono" placeholder="e.g. qwen3:14b-q4_K_M">
+        </div>
+        <div>
+          <label class="field-label" for="modelBaseUrl">本地 API Base URL</label>
+          <input type="url" id="modelBaseUrl" class="mono" placeholder="http://127.0.0.1:11434/v1">
+        </div>
+        <div>
+          <label class="field-label" for="modelTemp">
+            <span>Temperature</span>
+            <span class="mono" id="modelTempVal">0.20</span>
+          </label>
+          <input type="range" id="modelTemp" min="0" max="1" step="0.05" value="0.2">
+        </div>
+        <div>
+          <label class="field-label" for="modelMaxSteps">
+            <span>Max Tool Steps</span>
+            <span class="mono" id="modelMaxStepsVal">5</span>
+          </label>
+          <input type="range" id="modelMaxSteps" min="1" max="12" step="1" value="5">
+        </div>
+        <div class="hint-box" id="modelHintBox">Loading runtime &amp; VRAM guidance...</div>
+        <div class="row">
+          <button class="btn btn-primary btn-sm" id="btnSaveModelCfg" style="flex:1;">保存 UI 配置 · Save</button>
+          <button class="btn btn-sm" id="btnTestConnDeferred" disabled title="本地推理后端暂未接入 (Phase 2 Deferred)">
+            测试连接 (Deferred)
+          </button>
+        </div>
+      </div>
+    </details>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <header class="top-header">
+      <div class="match-headline">
+        <div>
+          <div class="match-title" id="headerMatchTitle">BasketVision Companion Stats</div>
+          <div class="match-sub mono" id="headerMatchSub">选择左侧缓存比赛开始确定性统计分析</div>
+        </div>
+      </div>
+      <div class="quality-strip">
+        <span class="pill latency-pill mono" id="latencyPill" title="Latest local API response time &amp; cache status">⚡ — ms</span>
+        <span class="pill pill-muted mono" id="badgeTrusted">Trusted: —</span>
+        <span class="pill pill-muted mono" id="badgeBallCov">Ball Cov: —</span>
+        <span class="pill pill-muted mono" id="badgeFrames">Frames: —</span>
+        <button class="btn btn-sm" id="btnClearFeed">清空面板 · Clear</button>
+      </div>
+    </header>
+
+    <!-- STUDIO COMMAND & TAB BAR -->
+    <nav class="studio-bar" aria-label="Studio Workspace Navigation">
+      <div class="tab-group" id="studioTabGroup">
+        <button class="tab-btn active" data-tab="overview"><span class="tab-kbd">1</span> 战术总览 · Overview</button>
+        <button class="tab-btn" data-tab="leaderboard"><span class="tab-kbd">2</span> 球员榜单 · Leaders</button>
+        <button class="tab-btn" data-tab="feed"><span class="tab-kbd">3</span> 报告流 · Feed <span class="pill pill-muted mono" id="feedCountBadge" style="padding:0 5px;font-size:10px;">0</span></button>
+        <button class="tab-btn" data-tab="possessions"><span class="tab-kbd">4</span> 关键回合 · Clips</button>
+      </div>
+      <div class="bar-actions">
+        <button class="btn btn-sm btn-primary" data-preset="match_summary">▶ 完整总览报告</button>
+        <button class="btn btn-sm" data-preset="matchups">🛡 对位分析</button>
+        <button class="btn btn-sm" data-preset="cross_match">⇄ 跨场对比</button>
+        <span class="shortcut-hints"><kbd>/</kbd> 搜索 <kbd>1-4</kbd> 视图 <kbd>Esc</kbd> 关闭</span>
+      </div>
+    </nav>
+
+    <div class="workspace-views">
+      <!-- TAB 1: LIVE BROADCAST STUDIO OVERVIEW -->
+      <section class="studio-pane active" id="paneOverview">
+        <div id="studioOverviewBody"></div>
+      </section>
+
+      <!-- TAB 2: INTERACTIVE SORTABLE LEADERBOARD -->
+      <section class="studio-pane" id="paneLeaderboard">
+        <div id="studioLeaderboardBody"></div>
+      </section>
+
+      <!-- TAB 3: TACTICAL ANALYTICS FEED -->
+      <section class="studio-pane" id="paneFeed" style="padding:0;">
+        <section class="feed" id="feed">
+          <div class="welcome-card" id="welcomeCard">
+            <h2>BasketVision 战术报告流 · Deterministic Analytics Feed</h2>
+            <p>
+              点击左侧或上方<strong>确定性战术报告</strong>（比赛总览、球员排行、On/Off 影响力、对位防守、关键回合、跨场对比、离线 HTML / CSV / Markdown 导出、1600×900 战术证据图渲染）即可生成完整可审计报告，并与
+              <code>MiniProject.exe</code> 实时双向联动。下方自由对话栏当前处于<strong>本地模型 UI 预览模式</strong>（零外部 HTTP 请求）。
+            </p>
+            <div class="starter-row">
+              <button class="btn btn-primary btn-sm" data-preset="match_summary">▶ 立即生成比赛总览</button>
+              <button class="btn btn-sm" data-preset="player_leaderboard">🏀 球员跑动与持球排行</button>
+              <button class="btn btn-sm" data-preset="top_possessions">🎬 查看关键回合 &amp; 帧证据</button>
+              <button class="btn btn-sm" data-preset="matchups">🛡 攻防对位统计</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- TAB 4: POSSESSIONS & EVIDENCE JUMP DECK -->
+      <section class="studio-pane" id="panePossessions">
+        <div id="studioPossessionsBody"></div>
+      </section>
+    </div>
+
+    <footer class="chat-bar">
+      <div class="chat-bar-meta">
+        <div class="row">
+          <span class="pill pill-warn mono" id="activeModelChip">Ollama · qwen3:4b [UI Preview]</span>
+          <span>自由提问将展示计划调用的 SQLite 工具链与压缩上下文审计（暂不发起外部模型请求）</span>
+        </div>
+        <span class="mono" id="chatClipHint">Clip: —</span>
+      </div>
+      <div class="chat-input-row">
+        <textarea id="chatInput" rows="1" placeholder="输入战术问题，例如：比较两队上半场与下半场的空间宽度和空位率... (Enter 发送)"></textarea>
+        <button class="btn btn-primary" id="btnSendChat" style="height:40px; padding:0 16px;">发送 · Send</button>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+  <div class="lightbox-inner">
+    <img id="lightboxImg" src="" alt="Evidence Card">
+    <div class="lightbox-bar">
+      <span class="mono" id="lightboxCaption">—</span>
+      <div class="row">
+        <button class="btn btn-primary btn-sm" id="lightboxJumpBtn">▶ 跳转桌面帧</button>
+        <button class="btn btn-sm" id="lightboxCloseBtn">关闭 · Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/studio.js" defer></script>
+</body>
+</html>

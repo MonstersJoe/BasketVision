@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BasketVision Studio · 禁区五点标定工具</title>
+<style>
+  :root {
+    --bg: #0B0E14;
+    --bg-recessed: #080B10;
+    --surface-1: #12161F;
+    --surface-2: #191F2C;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #F0F4F9;
+    --text-sec: #A8B3C5;
+    --muted: #6C778B;
+    --acc: #4F8BFF;
+    --orange: #FF7847;
+    --good: #2BD47D;
+    --warn: #F0B43A;
+    --mono: ui-monospace, 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace;
+    --sans: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 13px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  header {
+    height: 54px;
+    padding: 0 18px;
+    background: rgba(15, 19, 28, 0.96);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 14.5px; margin: 0; font-weight: 700; letter-spacing: 0.02em; display: flex; align-items: center; gap: 7px; }
+  .tag { font-size: 9.5px; font-weight: 700; letter-spacing: 0.09em; padding: 1px 6px; border-radius: 4px; background: rgba(79, 139, 255, 0.15); border: 1px solid rgba(79, 139, 255, 0.4); color: #93C5FD; text-transform: uppercase; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-sec); }
+  .pill-good { border-color: rgba(43, 212, 125, 0.38); background: rgba(43, 212, 125, 0.12); color: #6EE7B7; }
+  .pill-warn { border-color: rgba(240, 180, 58, 0.4); background: rgba(240, 180, 58, 0.12); color: #FCD34D; }
+
+  #file { display: none; }
+  .file-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+    background: linear-gradient(180deg, #2D5BD0 0%, #2347A8 100%);
+    border: 1px solid rgba(120, 168, 255, 0.52); color: #F8FBFF;
+  }
+  .file-btn:hover { background: linear-gradient(180deg, #3768E2 0%, #2B53BE 100%); }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: calc(100vh - 54px); overflow: hidden; }
+  #stage {
+    position: relative; overflow: auto; padding: 18px;
+    background: radial-gradient(760px 380px at 50% 10%, rgba(79, 139, 255, 0.06), transparent 65%), var(--bg-recessed);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage.drag-over { outline: 2px dashed var(--acc); outline-offset: -10px; }
+  #wrap { position: relative; display: none; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-strong); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55); }
+  #wrap.has-img { display: inline-block; }
+  #wrap img { display: block; max-width: 100%; max-height: calc(100vh - 96px); user-select: none; -webkit-user-drag: none; }
+  #wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+
+  .drop-guide {
+    max-width: 540px; width: 100%; text-align: center;
+    background: var(--surface-1); border: 1px dashed var(--border-strong); border-radius: 14px;
+    padding: 28px 26px; display: flex; flex-direction: column; align-items: center; gap: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+  }
+  .drop-guide h2 { margin: 0; font-size: 16px; color: var(--text); }
+  .drop-guide p { margin: 0; font-size: 12.5px; color: var(--text-sec); }
+
+  aside {
+    border-left: 1px solid var(--border); background: var(--surface-1);
+    padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+  }
+  .panel-card { background: var(--bg-recessed); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; }
+  .lbl { color: var(--muted); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+  .progress-bar { height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-bottom: 9px; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--acc), var(--good)); transition: width 0.2s ease; }
+
+  ol { margin: 0; padding-left: 18px; font-size: 12.5px; display: flex; flex-direction: column; gap: 5px; }
+  li { color: var(--text-sec); padding: 2px 4px; border-radius: 4px; }
+  li.done { color: #6EE7B7; }
+  li.cur { color: #FCD34D; font-weight: 600; background: rgba(240, 180, 58, 0.08); }
+  .hint { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+
+  .btn-row { display: flex; gap: 7px; }
+  button {
+    flex: 1; background: linear-gradient(180deg, #2D5BD0 0%, #2347A8 100%);
+    color: #F8FBFF; border: 1px solid rgba(120, 168, 255, 0.5); border-radius: 7px;
+    padding: 7px 11px; font: 600 12px var(--sans); cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+  button:hover:not(:disabled) { background: linear-gradient(180deg, #3768E2 0%, #2B53BE 100%); }
+  button.ghost { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+  button.ghost:hover:not(:disabled) { background: #222B3C; border-color: var(--border-strong); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #pts {
+    font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 11.5px;
+    color: #93C5FD; white-space: pre-wrap; margin: 0; min-height: 82px;
+    background: #06080D; border: 1px solid var(--border); border-radius: 6px; padding: 8px 9px;
+  }
+  kbd { font-family: var(--mono); font-size: 10px; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 4px; padding: 1px 5px; color: var(--text-sec); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#12161F" stroke="#4F8BFF" stroke-width="1.6"/>
+      <rect x="7" y="8" width="14" height="12" rx="1.5" stroke="#FF7847" stroke-width="1.5"/>
+      <circle cx="14" cy="14" r="2.2" fill="#2BD47D"/>
+    </svg>
+    <h1>禁区五点标定 <span class="tag">Calibration Studio</span></h1>
+    <label class="file-btn" for="file">＋ 选择图片 · Load Images</label>
+    <input id="file" type="file" accept="image/*" multiple>
+  </div>
+  <div class="header-right">
+    <span class="pill mono" id="cursorPill">XY: —</span>
+    <span class="pill pill-warn mono" id="progressPill">0 / 5</span>
+    <span class="pill mono" id="status">选择或拖入球场帧图片</span>
+  </div>
+</header>
+
+<main>
+  <div id="stage">
+    <div class="drop-guide" id="dropGuide">
+      <svg width="340" height="175" viewBox="0 0 340 175" fill="none" aria-label="5-Point Paint Calibration Order">
+        <rect x="10" y="10" width="320" height="155" rx="8" fill="#0B0E14" stroke="rgba(255,255,255,0.12)"/>
+        <polygon points="86,142 128,44 218,44 264,142" fill="rgba(79,139,255,0.09)" stroke="#4F8BFF" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <circle cx="86" cy="142" r="9" fill="#191F2C" stroke="#F0B43A" stroke-width="2"/><text x="86" y="146" text-anchor="middle" fill="#F0B43A" font-size="11" font-weight="700">1</text>
+        <circle cx="128" cy="44" r="9" fill="#191F2C" stroke="#F0B43A" stroke-width="2"/><text x="128" y="48" text-anchor="middle" fill="#F0B43A" font-size="11" font-weight="700">2</text>
+        <circle cx="218" cy="44" r="9" fill="#191F2C" stroke="#F0B43A" stroke-width="2"/><text x="218" y="48" text-anchor="middle" fill="#F0B43A" font-size="11" font-weight="700">3</text>
+        <circle cx="264" cy="142" r="9" fill="#191F2C" stroke="#F0B43A" stroke-width="2"/><text x="264" y="146" text-anchor="middle" fill="#F0B43A" font-size="11" font-weight="700">4</text>
+        <circle cx="174" cy="112" r="9" fill="#191F2C" stroke="#2BD47D" stroke-width="2"/><text x="174" y="116" text-anchor="middle" fill="#2BD47D" font-size="11" font-weight="700">5</text>
+        <text x="174" y="132" text-anchor="middle" fill="#6EE7B7" font-size="10">篮筐正下方地面投影</text>
+      </svg>
+      <h2>拖放球场截图至此，或点击上方「选择图片」</h2>
+      <p>依次标定禁区矩形 4 个角点（从画面最靠下的角起顺时针）+ 第 5 点篮筐正下方地面投影，导出高精度像素标定 JSON。</p>
+      <label class="file-btn" for="file">打开比赛帧图片 · Browse Frames</label>
+    </div>
+    <div id="wrap"><img id="img" alt=""><canvas id="cv"></canvas></div>
+  </div>
+
+  <aside>
+    <div class="panel-card">
+      <div class="lbl"><span>按顺序标定 5 个关键点</span><span class="mono" id="stepHint">Step 1/5</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <ol id="list">
+        <li class="cur">禁区矩形的角 —— <b>最靠近画面下方</b>的那个</li>
+        <li>沿顺时针，下一个角</li>
+        <li>再下一个角</li>
+        <li>再下一个角（四个角点完）</li>
+        <li>篮筐<b>正下方地面</b>上的点</li>
+      </ol>
+    </div>
+
+    <div class="panel-card">
+      <div class="lbl">操作控制 · Actions</div>
+      <div class="btn-row" style="margin-bottom:7px;">
+        <button id="undo" class="ghost" disabled>↶ 撤销点 (Z)</button>
+        <button id="next" class="ghost" disabled>下一张 →</button>
+      </div>
+      <div class="btn-row">
+        <button id="save" disabled>⬇ 下载 paint_points.json (S)</button>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="lbl">已标定像素坐标 · Pixel Coords</div>
+      <pre id="pts">等待标定...</pre>
+    </div>
+
+    <div class="panel-card">
+      <div class="lbl">快捷操作 · Shortcuts</div>
+      <div class="hint">
+        左键加点，右键或 <kbd>Z</kbd> 撤销。点尽量压在白色边线中心。<br>
+        完成 5 点后按 <kbd>S</kbd> 下载 JSON；多图模式按 <kbd>→</kbd> 切换下一张。
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+const img = document.getElementById('img');
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const wrap = document.getElementById('wrap');
+const stage = document.getElementById('stage');
+const dropGuide = document.getElementById('dropGuide');
+const statusEl = document.getElementById('status');
+const cursorPill = document.getElementById('cursorPill');
+const progressPill = document.getElementById('progressPill');
+const progressFill = document.getElementById('progressFill');
+const stepHint = document.getElementById('stepHint');
+const listEl = document.getElementById('list');
+const ptsEl = document.getElementById('pts');
+const btnUndo = document.getElementById('undo');
+const btnSave = document.getElementById('save');
+const btnNext = document.getElementById('next');
+
+let files = [], fileIdx = 0, points = [], results = {};
+const N = 5;
+
+function loadFilesList(fileList) {
+  files = Array.from(fileList || []).filter(f => f && f.type.startsWith('image/'));
+  fileIdx = 0; results = {};
+  if (files.length) loadFile();
+}
+
+document.getElementById('file').addEventListener('change', e => loadFilesList(e.target.files));
+stage.addEventListener('dragover', e => { e.preventDefault(); stage.classList.add('drag-over'); });
+stage.addEventListener('dragleave', () => stage.classList.remove('drag-over'));
+stage.addEventListener('drop', e => {
+  e.preventDefault();
+  stage.classList.remove('drag-over');
+  if (e.dataTransfer && e.dataTransfer.files) loadFilesList(e.dataTransfer.files);
+});
+
+function loadFile() {
+  points = [];
+  const f = files[fileIdx];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  img.onload = () => {
+    cv.width = img.naturalWidth;
+    cv.height = img.naturalHeight;
+    dropGuide.style.display = 'none';
+    wrap.classList.add('has-img');
+    redraw();
+    statusEl.textContent = `${f.name} (${fileIdx + 1}/${files.length}) · ${img.naturalWidth}×${img.naturalHeight}`;
+    btnNext.disabled = files.length < 2 || fileIdx + 1 >= files.length;
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => { statusEl.textContent = '打不开：' + f.name; URL.revokeObjectURL(url); };
+  img.src = url;
+}
+
+function canvasPos(ev) {
+  const r = cv.getBoundingClientRect();
+  const sx = cv.width / Math.max(1, r.width), sy = cv.height / Math.max(1, r.height);
+  return { x: Math.round((ev.clientX - r.left) * sx), y: Math.round((ev.clientY - r.top) * sy) };
+}
+
+cv.addEventListener('mousemove', e => {
+  if (!cv.width) return;
+  const p = canvasPos(e);
+  cursorPill.textContent = `XY: ${p.x}, ${p.y}`;
+});
+cv.addEventListener('mouseleave', () => { cursorPill.textContent = 'XY: —'; });
+cv.addEventListener('contextmenu', e => { e.preventDefault(); if (points.length) { points.pop(); redraw(); } });
+cv.addEventListener('click', e => { if (points.length >= N) return; points.push(canvasPos(e)); redraw(); });
+
+btnUndo.addEventListener('click', () => { if (points.length) { points.pop(); redraw(); } });
+btnSave.addEventListener('click', () => {
+  const f = files[fileIdx];
+  if (!f || points.length < N) return;
+  results[f.name] = {
+    image: f.name,
+    width: img.naturalWidth,
+    height: img.naturalHeight,
+    points: points.map((p, i) => ({ idx: i + 1, px: [p.x, p.y] }))
+  };
+  const blob = new Blob([JSON.stringify(results, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'paint_points.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  statusEl.textContent = `已导出 ${Object.keys(results).length} 张 JSON`;
+});
+btnNext.addEventListener('click', () => { if (fileIdx + 1 < files.length) { fileIdx++; loadFile(); } });
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'z' || e.key === 'Z') { if (points.length) { points.pop(); redraw(); } }
+  else if (e.key === 's' || e.key === 'S') { if (!btnSave.disabled) btnSave.click(); }
+  else if (e.key === 'ArrowRight') { if (!btnNext.disabled) btnNext.click(); }
+});
+
+function redraw() {
+  const r = cv.getBoundingClientRect();
+  const k = cv.width / Math.max(1, r.width);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.lineWidth = Math.max(2, 2.2 * k);
+  ctx.font = `700 ${Math.round(14 * k)}px system-ui`;
+  const quad = points.slice(0, 4);
+  if (quad.length > 1) {
+    ctx.strokeStyle = 'rgba(79, 139, 255, 0.85)';
+    ctx.fillStyle = 'rgba(79, 139, 255, 0.14)';
+    ctx.beginPath();
+    quad.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    if (quad.length === 4) { ctx.closePath(); ctx.fill(); }
+    ctx.stroke();
+  }
+  points.forEach((p, i) => {
+    const col = i === 4 ? '#2BD47D' : '#F0B43A';
+    ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 8 * k, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.2 * k, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText(String(i + 1), p.x + 11 * k, p.y - 8 * k);
+  });
+
+  Array.from(listEl.children).forEach((li, i) => {
+    li.className = i < points.length ? 'done' : (i === points.length ? 'cur' : '');
+  });
+  ptsEl.textContent = points.length
+    ? points.map((p, i) => `${i + 1}: (${p.x}, ${p.y})`).join('\n')
+    : '等待标定...';
+  progressPill.textContent = `${points.length} / ${N}`;
+  progressPill.className = 'pill mono ' + (points.length === N ? 'pill-good' : 'pill-warn');
+  progressFill.style.width = `${(points.length / N) * 100}%`;
+  stepHint.textContent = points.length === N ? 'Ready' : `Step ${points.length + 1}/${N}`;
+  btnUndo.disabled = points.length === 0;
+  btnSave.disabled = points.length < N;
+}
+</script>
+</body>
+</html>
